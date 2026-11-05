@@ -1,0 +1,121 @@
+"""
+config.py
+=========
+Per-jurisdiction settings for the sales-tax forecasting code. This is the
+ONLY place that should know about a jurisdiction's column names, data file,
+or which model combo won its backtest. Everything in model_lib.py,
+run_backtest.py and run_forecast.py works off a JurisdictionConfig.
+
+Expected project layout:
+
+    sales_tax_forecast/
+    |-- core_model/                      <- this folder (shared code)
+    |   |-- config.py
+    |   |-- model_lib.py
+    |   |-- run_backtest.py
+    |   |-- run_forecast.py
+    |   `-- example_features/      <- templates for run_forecast.py inputs
+    |-- cook_county/               <- data file(s), collection scripts, outputs/
+    |-- la/
+    `-- nyc/
+
+A jurisdiction's folder name is its key in CONFIGS. Its data file is looked
+up inside that folder (data_file), and all outputs are written to
+<folder>/outputs/.
+
+To add a new jurisdiction: make a folder for it, drop its CSV in, and add
+one JurisdictionConfig entry to CONFIGS below.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+@dataclass
+class JurisdictionConfig:
+    name: str                     # registry key AND folder name, e.g. "la"
+    prefix: str                   # output file prefix, e.g. "la" -> la_delevel_results.csv
+    data_file: str                # CSV filename inside the jurisdiction folder
+    date_col: str                 # column holding the month (parsed with pd.to_datetime)
+    target_col: str               # revenue column to forecast
+    macro_cols: List[str]         # predictor columns known for the month being forecast
+
+    # Optional: rename raw CSV columns before anything else (raw -> new name).
+    # Handy if you want a common schema, e.g. {"ridership": "transit_ridership"}.
+    # date_col / target_col / macro_cols must use the NEW names.
+    column_map: Dict[str, str] = field(default_factory=dict)
+
+    n_test: int = 24              # months held out in the walk-forward backtest
+
+    # (target_kind, model_name) used by run_forecast.py. Set to None to use
+    # the top row (lowest MAPE) of the latest backtest results instead.
+    best_combo: Optional[Tuple[str, str]] = None
+
+    # Pass/fail benchmark thresholds printed by run_backtest.py.
+    # rmse_threshold is in the target's own units, so it rarely transfers
+    # between jurisdictions -- leave it None to skip the RMSE check.
+    r2_threshold: float = 0.93
+    mape_threshold: float = 3.5
+    rmse_threshold: Optional[float] = None
+
+    @property
+    def dir(self) -> Path:
+        return PROJECT_ROOT / self.name
+
+    @property
+    def data_path(self) -> Path:
+        return self.dir / self.data_file
+
+    @property
+    def output_dir(self) -> Path:
+        return self.dir / "outputs"
+
+    def output_path(self, suffix: str) -> Path:
+        """e.g. cfg.output_path('delevel_results.csv') -> <folder>/outputs/<prefix>_delevel_results.csv"""
+        return self.output_dir / f"{self.prefix}_{suffix}"
+
+
+CONFIGS: Dict[str, JurisdictionConfig] = {
+    # Cook County Home Rule Municipal Retailers' sales tax (CHMR)
+    "cook_county": JurisdictionConfig(
+        name="cook_county",
+        prefix="chmr",
+        data_file="combined_CC_v7.csv",
+        date_col="date_dt",
+        target_col="CHMR",
+        macro_cols=["unemp", "CPI_U", "GasPrice", "CDD", "CTA",
+                    "osm_shop_count", "osm_net_new", "chicago_search_sentiment"],
+        best_combo=("mom_logdiff", "RandomForest"),
+        rmse_threshold=8_000_000,
+    ),
+
+    # LA County sales tax revenue
+    "la": JurisdictionConfig(
+        name="la",
+        prefix="la",
+        data_file="combined_LA.csv",
+        date_col="date",
+        target_col="Sales Tax Revenue",
+        macro_cols=["unemp", "GasPrice", "metro_ridership", "CPI_U",
+                    "la_search_sentiment", "la_news_sentiment"],
+        best_combo=("yoy_logdiff", "RandomForest"),
+        rmse_threshold=8_000_000,
+    ),
+
+    # NYC sales tax revenue.
+    "nyc": JurisdictionConfig(
+        name="nyc",
+        prefix="nyc",
+        data_file="combined_nyc.csv",
+        date_col="date",
+        target_col="sales_tax",
+        macro_cols=["unemp", "GasPrice", "ridership", "nyc_search"],
+        best_combo=("yoy_logdiff", "RandomForest"),
+        rmse_threshold=None,
+    ),
+}
