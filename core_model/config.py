@@ -118,4 +118,16 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
         best_combo=("yoy_logdiff", "RandomForest"),
         rmse_threshold=None,
     ),
+
+    # King County sales tax revenue
+    "king_county": JurisdictionConfig(
+        name="king_county",
+        prefix="king_county",
+        data_file="data/king_county_features.csv",
+        date_col="date",
+        target_col="total_sales_tax",
+        macro_cols=["avg_gas_price", "unemployment_rate", "consumer_price_index"],
+        best_combo=None,
+        rmse_threshold=None,
+    )
 }
