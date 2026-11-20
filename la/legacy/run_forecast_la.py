@@ -28,7 +28,7 @@ IMPORTANT -- read before using:
 Run:  python3 run_forecast_la.py
 """
 
-from la_model_lib import prepare_full_dataset, forecast_next_month
+from la.legacy.la_model_lib import prepare_full_dataset, forecast_next_month
 
 if __name__ == "__main__":
     df = prepare_full_dataset()

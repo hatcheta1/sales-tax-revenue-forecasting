@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from la_model_lib import (
+from la.legacy.la_model_lib import (
     prepare_full_dataset, feature_cols_for, backtest, N_TEST,
 )
 

@@ -21,5 +21,5 @@ print("\n--- Preview ---")
 print(df.head())
 
 # 5. Save back to a cleaned CSV without trailing comma artifacts
-df.to_csv("combined_nyc.csv", index=False)
-print("\nCleaned CSV saved to 'combined_nyc.csv' successfully!")
+df.to_csv("nyc/data/complete_data.csv", index=False)
+print("\nCleaned CSV saved to 'nyc/data/complete_data.csv' successfully!")

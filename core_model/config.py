@@ -6,19 +6,6 @@ ONLY place that should know about a jurisdiction's column names, data file,
 or which model combo won its backtest. Everything in model_lib.py,
 run_backtest.py and run_forecast.py works off a JurisdictionConfig.
 
-Expected project layout:
-
-    sales_tax_forecast/
-    |-- core_model/                      <- this folder (shared code)
-    |   |-- config.py
-    |   |-- model_lib.py
-    |   |-- run_backtest.py
-    |   |-- run_forecast.py
-    |   `-- example_features/      <- templates for run_forecast.py inputs
-    |-- cook_county/               <- data file(s), collection scripts, outputs/
-    |-- la/
-    `-- nyc/
-
 A jurisdiction's folder name is its key in CONFIGS. Its data file is looked
 up inside that folder (data_file), and all outputs are written to
 <folder>/outputs/.
@@ -85,7 +72,7 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
     "cook_county": JurisdictionConfig(
         name="cook_county",
         prefix="chmr",
-        data_file="combined_CC_v7.csv",
+        data_file="data/complete_data.csv",
         date_col="date_dt",
         target_col="CHMR",
         macro_cols=["unemp", "CPI_U", "GasPrice", "CDD", "CTA",
@@ -98,7 +85,7 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
     "la": JurisdictionConfig(
         name="la",
         prefix="la",
-        data_file="combined_LA.csv",
+        data_file="data/complete_data.csv",
         date_col="date",
         target_col="Sales Tax Revenue",
         macro_cols=["unemp", "GasPrice", "metro_ridership", "CPI_U",
@@ -111,7 +98,7 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
     "nyc": JurisdictionConfig(
         name="nyc",
         prefix="nyc",
-        data_file="combined_nyc.csv",
+        data_file="data/complete_data.csv",
         date_col="date",
         target_col="sales_tax",
         macro_cols=["unemp", "GasPrice", "ridership", "nyc_search"],
@@ -123,11 +110,11 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
     "king_county": JurisdictionConfig(
         name="king_county",
         prefix="king_county",
-        data_file="data/king_county_features.csv",
+        data_file="data/complete_data.csv",
         date_col="date",
         target_col="total_sales_tax",
         macro_cols=["avg_gas_price", "unemployment_rate", "consumer_price_index"],
-        best_combo=None,
+        best_combo=("yoy_logdiff", "Ridge"),
         rmse_threshold=None,
     )
 }

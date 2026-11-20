@@ -36,7 +36,7 @@ IMPORTANT -- read before using:
 Run:  python3 run_forecast_nyc.py
 """
 
-from nyc_model_lib import prepare_full_dataset, forecast_next_month
+from nyc.legacy.nyc_model_lib import prepare_full_dataset, forecast_next_month
 
 if __name__ == "__main__":
     df = prepare_full_dataset()

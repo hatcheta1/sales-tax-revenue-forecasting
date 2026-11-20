@@ -47,4 +47,4 @@ def merge_all_data():
 
 if __name__ == "__main__":
     all_data_combined = merge_all_data()
-    all_data_combined.to_csv(DATA_DIR/"king_county_features.csv", index=False)
+    all_data_combined.to_csv(DATA_DIR/"complete_data.csv", index=False)

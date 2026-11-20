@@ -1,5 +1,6 @@
 import pandas as pd
 
+# TODO: refactor, and/or create a reusable merge_data script in core_model
 # 1. Load both CSV files
 combined_df = pd.read_csv("combined_CC_v3.csv")
 ohsome_df = pd.read_csv("osm_monthly_ohsome_2015_2021.csv")

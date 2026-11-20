@@ -17,4 +17,4 @@ def fetch_with_backoff(tr, keywords, timeframe, geo, max_retries=6):
     raise RuntimeError("Exceeded retries — Google is still blocking this IP")
 
 df = fetch_with_backoff(tr, ["shopping los angeles"], "2018-04-01 2026-04-01", "US-CA-803")
-df.to_csv("la_search_sentiment.csv")
+df.to_csv("la/data/google_trends.csv")

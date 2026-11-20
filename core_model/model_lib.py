@@ -70,7 +70,8 @@ def _to_numeric(series: pd.Series, label: str) -> pd.Series:
     except (ValueError, TypeError) as e:
         raise ValueError(f"Column '{label}' is not numeric and could not be cleaned: {e}")
 
-
+# TODO: change data_path to cfg.name/data/complete_data.csv, as it is now
+# uniform across JurisdictionConfigs
 def load_data(cfg: JurisdictionConfig) -> pd.DataFrame:
     path = cfg.data_path
     if not path.exists():
