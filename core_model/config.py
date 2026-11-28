@@ -81,6 +81,17 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
         rmse_threshold=8_000_000,
     ),
 
+    "cook_less_feat": JurisdictionConfig(
+        name="cook_county",
+        prefix="chmr",
+        data_file="data/less_features.csv",
+        date_col="date_dt",
+        target_col="CHMR",
+        macro_cols=["unemp", "GasPrice", "CTA", "CPI_U"],
+        best_combo=("mom_logdiff", "RandomForest"),
+        rmse_threshold=8_000_000,
+    ),
+
     # LA County sales tax revenue
     "la": JurisdictionConfig(
         name="la",
