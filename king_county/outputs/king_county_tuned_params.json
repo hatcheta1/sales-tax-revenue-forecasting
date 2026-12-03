@@ -1,0 +1,83 @@
+{
+  "jurisdiction": "king_county",
+  "combos": {
+    "yoy_logdiff | Ridge": {
+      "params": {
+        "alpha": 1000.0
+      },
+      "adopted": false,
+      "tuned_at": "2026-12-03",
+      "data_end": "2025-09",
+      "n_rows": 165,
+      "holdout_months": 24,
+      "inner_months": 12,
+      "n_candidates": 12,
+      "n_within_1se": 4,
+      "seed": 42,
+      "min_gain": 0.5,
+      "inner_mape_default": 3.5038,
+      "inner_mape_tuned": 3.2113,
+      "top5": [
+        {
+          "params": {
+            "alpha": 100.0
+          },
+          "mape": 2.825
+        },
+        {
+          "params": {
+            "alpha": 30.0
+          },
+          "mape": 2.9365
+        },
+        {
+          "params": {
+            "alpha": 300.0
+          },
+          "mape": 3.0259
+        },
+        {
+          "params": {
+            "alpha": 1000.0
+          },
+          "mape": 3.2113
+        },
+        {
+          "params": {
+            "alpha": 10.0
+          },
+          "mape": 3.3028
+        }
+      ],
+      "holdout_check": [
+        {
+          "window": 12,
+          "n_months": 12,
+          "MAPE_default": 4.8404,
+          "MAPE_tuned": 3.4214,
+          "MAPE_gain": 1.419,
+          "R2_default": 0.5638,
+          "R2_tuned": 0.7008
+        },
+        {
+          "window": 18,
+          "n_months": 18,
+          "MAPE_default": 4.0901,
+          "MAPE_tuned": 3.4358,
+          "MAPE_gain": 0.6543,
+          "R2_default": 0.7142,
+          "R2_tuned": 0.7857
+        },
+        {
+          "window": 24,
+          "n_months": 24,
+          "MAPE_default": 4.3364,
+          "MAPE_tuned": 4.8751,
+          "MAPE_gain": -0.5388,
+          "R2_default": 0.7046,
+          "R2_tuned": 0.6282
+        }
+      ]
+    }
+  }
+}

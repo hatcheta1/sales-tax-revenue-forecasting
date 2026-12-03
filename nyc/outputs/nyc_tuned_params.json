@@ -1,0 +1,67 @@
+{
+  "jurisdiction": "nyc",
+  "combos": {
+    "yoy_logdiff | RandomForest": {
+      "params": {
+        "max_depth": 5,
+        "min_samples_leaf": 3,
+        "max_features": 1.0
+      },
+      "adopted": false,
+      "tuned_at": "2026-12-03",
+      "data_end": "2026-05",
+      "n_rows": 89,
+      "holdout_months": 24,
+      "inner_months": 12,
+      "n_candidates": 41,
+      "n_within_1se": 12,
+      "seed": 42,
+      "min_gain": 0.5,
+      "inner_mape_default": 2.9525,
+      "inner_mape_tuned": 2.9525,
+      "top5": [
+        {
+          "params": {
+            "min_samples_leaf": 8,
+            "max_features": 0.7,
+            "max_depth": 8
+          },
+          "mape": 2.5085
+        },
+        {
+          "params": {
+            "min_samples_leaf": 8,
+            "max_features": 0.5,
+            "max_depth": 6
+          },
+          "mape": 2.765
+        },
+        {
+          "params": {
+            "min_samples_leaf": 8,
+            "max_features": 0.5,
+            "max_depth": 8
+          },
+          "mape": 2.765
+        },
+        {
+          "params": {
+            "min_samples_leaf": 8,
+            "max_features": 0.5,
+            "max_depth": 2
+          },
+          "mape": 2.8654
+        },
+        {
+          "params": {
+            "min_samples_leaf": 3,
+            "max_features": 1.0,
+            "max_depth": 6
+          },
+          "mape": 2.9524
+        }
+      ],
+      "note": "no candidate was distinguishably better than the defaults"
+    }
+  }
+}

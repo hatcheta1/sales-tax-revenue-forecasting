@@ -27,14 +27,19 @@ Which combo is used (first match wins):
   3. the lowest-MAPE row of <jurisdiction>/outputs/<prefix>_delevel_results.csv
      (written by run_backtest.py)
 
+Hyperparameters: if run_tune.py has been run and its tuned settings for the chosen
+combo were ADOPTED (they beat the defaults on the hold-out), they're used
+automatically. --use-tuned forces non-adopted tuned settings; --default-params
+ignores tuned settings entirely.
+
 Inputs: a JSON file with one value per macro column in config.py (and
 optionally "month"). Default location: <jurisdiction>/next_month_features.json.
-Templates: core_model/example_features/<jurisdiction>.json
 
 Usage:
     python core_model/run_forecast.py la
     python core_model/run_forecast.py la --features path/to/features.json
     python core_model/run_forecast.py nyc --target-kind yoy_logdiff --model Ridge
+    python core/run_forecast.py la --default-params
 """
 
 import argparse
@@ -47,7 +52,7 @@ import pandas as pd
 from config import CONFIGS
 from model_lib import (
     MODEL_NAMES, TARGET_KINDS, best_combo_from_results, forecast_next_month,
-    prepare_full_dataset,
+    prepare_full_dataset, load_tuned_entry, load_tuned_file
 )
 
 
@@ -60,6 +65,12 @@ def main():
                              "(default: <jurisdiction>/next_month_features.json)")
     parser.add_argument("--target-kind", choices=TARGET_KINDS, default=None)
     parser.add_argument("--model", choices=MODEL_NAMES, default=None)
+
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--use-tuned", action="store_true",
+                       help="use run_tune.py's settings even if they weren't adopted")
+    group.add_argument("--default-params", action="store_true",
+                       help="ignore tuned settings; use the defaults")
     args = parser.parse_args()
 
     cfg = CONFIGS[args.jurisdiction]
@@ -91,11 +102,31 @@ def main():
         target_kind = target_kind or default_kind
         model_name = model_name or default_model
 
+    # Hyperparameters: tuned (if adopted or forced) or the defaults.
+    params, hp_note = None, "default hyperparameters"
+    entry = load_tuned_entry(cfg, target_kind, model_name)
+    if args.default_params:
+        hp_note = "default hyperparameters (--default-params)"
+    elif entry is None:
+        if load_tuned_file(cfg):
+            hp_note = "default hyperparameters (no tuned settings saved for this combo)"
+    elif entry.get("adopted") or args.use_tuned:
+        params = entry["params"]
+        hp_note = (f"tuned hyperparameters {params}" +
+                   ("" if entry.get("adopted") else " (NOT adopted; forced by --use-tuned)"))
+        if entry.get("data_end") != f"{df['date'].iloc[-1]:%Y-%m}":
+            hp_note += (f"\n  note: tuned on data ending {entry.get('data_end')}; data now ends "
+                        f"{df['date'].iloc[-1]:%Y-%m} -- consider rerunning run_tune.py")
+    else:
+        hp_note = ("default hyperparameters (tuned settings exist but weren't adopted: they didn't "
+                   "beat the defaults on the hold-out; --use-tuned forces them)")
+
     pred = forecast_next_month(df, cfg, features, target_kind=target_kind, model_name=model_name)
 
     next_date = df["date"].iloc[-1] + pd.DateOffset(months=1)
     prior_year = df["target"].iloc[-12]
     print(f"[{cfg.name}] combo: {target_kind} | {model_name}  (from {source})")
+    print(f"Hyperparameters: {hp_note}")
     print(f"Data ends {df['date'].iloc[-1]:%Y-%m}; forecasting {next_date:%B %Y}")
     print(f"Predicted {cfg.target_col} for {next_date:%Y-%m}: ${pred:,.0f}")
     print(f"  (same month last year: ${prior_year:,.0f}; implied YoY change: {pred / prior_year - 1:+.1%})")

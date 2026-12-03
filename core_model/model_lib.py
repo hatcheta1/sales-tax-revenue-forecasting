@@ -35,6 +35,7 @@ from __future__ import annotations
 import warnings
 warnings.filterwarnings("ignore")   # sklearn/statsmodels FutureWarning noise, as in the originals
 
+import json
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
@@ -121,6 +122,27 @@ def load_data(cfg: JurisdictionConfig) -> pd.DataFrame:
     return df
 
 
+def describe_missing(df: pd.DataFrame, cfg: JurisdictionConfig) -> str:
+    """
+    Human-readable report of blank cells in the target and macro columns
+    ('' if there are none). Any blank in a feature drops that whole row from
+    training, so one mostly-empty column can leave nothing to train on.
+    """
+    lines = []
+    for c in ["target", *cfg.macro_cols]:
+        s = df[c]
+        if s.isna().any():
+            valid = s.dropna()
+            if len(valid):
+                span = (f"has values from {df.loc[valid.index[0], 'date']:%Y-%m} "
+                        f"to {df.loc[valid.index[-1], 'date']:%Y-%m}")
+            else:
+                span = "has no values at all"
+            label = cfg.target_col if c == "target" else c
+            lines.append(f"  {label}: {int(s.isna().sum())} of {len(s)} rows blank; {span}")
+    return "\n".join(lines)
+
+
 def add_month_dummies(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     for m in range(2, 13):                       # January (1) is the baseline
@@ -191,9 +213,18 @@ def get_models():
     }
 
 
-def _fit_predict(model_name, X_train, y_train, X_new) -> float:
-    scaler = StandardScaler().fit(X_train)
+def make_model(model_name, params=None):
+    """Default model for `model_name`, with optional hyperparameter overrides
+    (e.g. {"max_depth": 3}). Unknown parameter names raise a ValueError."""
     model = get_models()[model_name]
+    if params:
+        model.set_params(**params)
+    return model
+
+
+def _fit_predict(model_name, X_train, y_train, X_new, params=None) -> float:
+    scaler = StandardScaler().fit(X_train)
+    model = make_model(model_name, params)
     model.fit(scaler.transform(X_train), y_train)
     return model.predict(scaler.transform(X_new))[0]
 
@@ -246,11 +277,14 @@ def _reconstruct_log_level(df, idx, target_kind, pred, trend_fn=None):
 # ---------------------------------------------------------------------
 
 def backtest(df, cfg: JurisdictionConfig, target_kind, model_name,
-             n_test=None, refit_trend_per_fold=False):
+             n_test=None, refit_trend_per_fold=False, params=None):
     """
     Walk-forward: for each held-out month i (last n_test months), fit on all
     data strictly before i, predict month i, reconstruct the absolute target
     level, then move to i+1 (expanding window).
+
+    params: optional hyperparameter overrides for model_name (see make_model);
+      None = the defaults in get_models().
 
     refit_trend_per_fold (trend_dev only):
       False (default) -- training targets use the trend fit on the FULL
@@ -269,11 +303,31 @@ def backtest(df, cfg: JurisdictionConfig, target_kind, model_name,
                          f"need at least 13 so the 12-month lookbacks are valid.")
 
     feats = feature_cols_for(cfg, target_kind)
+
+    usable = len(df.iloc[:start].dropna(subset=feats + [target_kind]))
+    if usable < 12:
+        raise ValueError(
+            f"[{cfg.name}] only {usable} complete training rows before the first test month "
+            f"({df['date'].iloc[start]:%Y-%m}) for {target_kind}; rows with any blank "
+            f"feature/target are dropped.\nMissing values:\n"
+            f"{describe_missing(df, cfg) or '  (none in the raw columns; check for gaps in the derived columns)'}")
+    
     preds_level, actual_level, dates = [], [], []
 
     for i in range(start, n):
         train = df.iloc[:i].dropna(subset=feats + [target_kind]).copy()
         test_row = df.iloc[[i]]
+
+        # Skip held-out months that can't be scored: a blank input (e.g. a CPI
+        # month BLS never published), a blank actual, or a blank anchor month
+        # needed to rebuild the level. Reported via the n_months metric.
+        anchor = {"trend_dev": 0.0,
+                  "mom_logdiff": df["log_target"].iloc[i - 1],
+                  "yoy_logdiff": df["log_target"].iloc[i - 12]}[target_kind]
+        if (np.isnan(test_row[feats].values.astype(float)).any()
+                or not np.isfinite(anchor)
+                or not np.isfinite(df["target"].iloc[i])):
+            continue
 
         X_train = train[feats].values
         y_train = train[target_kind].values
@@ -284,14 +338,19 @@ def backtest(df, cfg: JurisdictionConfig, target_kind, model_name,
             if refit_trend_per_fold:
                 y_train = train["log_target"].values - trend_fn(train["t"].values)
 
-        pred_target = _fit_predict(model_name, X_train, y_train, test_row[feats].values)
+        pred_target = _fit_predict(model_name, X_train, y_train, test_row[feats].values, params)
         log_level_pred = _reconstruct_log_level(df, i, target_kind, pred_target, trend_fn)
 
         preds_level.append(np.exp(log_level_pred))
         actual_level.append(df["target"].iloc[i])
         dates.append(df["date"].iloc[i])
 
+    if not preds_level:
+        raise ValueError(f"[{cfg.name}] every held-out month had a blank input, target or anchor month; "
+                         f"nothing to score.\nMissing values:\n{describe_missing(df, cfg)}")
+
     metrics = evaluate_levels(np.array(actual_level), np.array(preds_level))
+    metrics["n_months"] = len(preds_level) # < n_test if some months were skipped
     return metrics, pd.DataFrame({
         "date": dates, "actual": actual_level, "predicted": preds_level
     })
@@ -331,12 +390,15 @@ def best_combo_from_results(cfg: JurisdictionConfig):
 
 
 def forecast_next_month(df, cfg: JurisdictionConfig, next_month_features: dict,
-                        target_kind=None, model_name=None) -> float:
+                        target_kind=None, model_name=None, params=None) -> float:
     """
     Refits <target_kind> | <model_name> on ALL available history, then
     predicts revenue for the month right after the last row of df.
 
     target_kind / model_name default to cfg.best_combo.
+
+    params: optional hyperparameter overrides (e.g. from run_tune.py); 
+    None = defaults.
 
     next_month_features must contain a value for every column in
     cfg.macro_cols (optionally also 'month', 1-12, which must match the month
@@ -383,6 +445,16 @@ def forecast_next_month(df, cfg: JurisdictionConfig, next_month_features: dict,
     for m in range(2, 13):
         new_row[f"m_{m}"] = 1.0 if month == m else 0.0
 
+    blank = [k for k in feats if k in new_row and pd.isna(new_row[k])]
+    if blank:
+        raise ValueError(
+            f"[{cfg.name}] these model inputs came out blank: {blank}\n"
+            f"They are changes versus an earlier row, so the blank is in the data: the last row "
+            f"({last_date:%Y-%m})"
+            + (f" or the row 12 months earlier ({df['date'].iloc[-12]:%Y-%m})" if target_kind == "yoy_logdiff" else "")
+            + " has a blank value for the underlying column. Fill it in, or drop the trailing row so "
+              "the data ends on a complete month.")
+
     anchor = {"trend_dev": 0.0,
               "mom_logdiff": df["log_target"].iloc[-1],
               "yoy_logdiff": df["log_target"].iloc[-12]}[target_kind]
@@ -395,6 +467,69 @@ def forecast_next_month(df, cfg: JurisdictionConfig, next_month_features: dict,
         trend_fn = fit_trend(df["t"].values, df["log_target"].values)
 
     X_new = pd.DataFrame([new_row])[feats].values
-    pred_target = _fit_predict(model_name, fit_df[feats].values, fit_df[target_kind].values, X_new)
+    pred_target = _fit_predict(model_name, fit_df[feats].values, fit_df[target_kind].values, X_new, params)
     log_level_pred = _reconstruct_log_level(df, n, target_kind, pred_target, trend_fn)
     return float(np.exp(log_level_pred))
+
+
+# ---------------------------------------------------------------------
+# 7. Tuned hyperparameters (written by run_tune.py, read by the runners)
+# ---------------------------------------------------------------------
+
+def combo_key(target_kind, model_name) -> str:
+    """Same 'target | model' label the backtest results CSV uses."""
+    return f"{target_kind} | {model_name}"
+
+
+def tuned_params_path(cfg: JurisdictionConfig):
+    return cfg.output_path("tuned_params.json")
+
+
+def load_tuned_file(cfg: JurisdictionConfig):
+    """The whole tuned-params JSON as a dict, or None if run_tune.py hasn't been run."""
+    path = tuned_params_path(cfg)
+    if not path.exists():
+        return None
+    with open(path) as f:
+        return json.load(f)
+
+
+def load_tuned_entry(cfg: JurisdictionConfig, target_kind, model_name):
+    """Tuned-params entry for one combo (dict with 'params', 'adopted', ...) or None."""
+    data = load_tuned_file(cfg)
+    if not data:
+        return None
+    return data.get("combos", {}).get(combo_key(target_kind, model_name))
+
+
+def save_tuned_entry(cfg: JurisdictionConfig, target_kind, model_name, entry: dict):
+    """Add/replace one combo's entry, keeping any other combos already in the file."""
+    data = load_tuned_file(cfg) or {"jurisdiction": cfg.name, "combos": {}}
+    data.setdefault("combos", {})[combo_key(target_kind, model_name)] = entry
+    cfg.output_dir.mkdir(parents=True, exist_ok=True)
+    with open(tuned_params_path(cfg), "w") as f:
+        json.dump(data, f, indent=2)
+
+
+def compare_params(df, cfg: JurisdictionConfig, target_kind, model_name, params,
+                   windows, refit_trend_per_fold=False) -> pd.DataFrame:
+    """
+    Walk-forward backtest of default vs. tuned hyperparameters over the last
+    w months, for each w in `windows`. One row per window; MAPE_gain > 0 means
+    the tuned settings did better.
+    """
+    rows = []
+    for w in windows:
+        kw = dict(n_test=w, refit_trend_per_fold=refit_trend_per_fold)
+        m_default, _ = backtest(df, cfg, target_kind, model_name, **kw)
+        m_tuned, _ = backtest(df, cfg, target_kind, model_name, params=params, **kw)
+        rows.append({
+            "window": w,
+            "n_months": m_tuned["n_months"],
+            "MAPE_default": m_default["MAPE_%"],
+            "MAPE_tuned": m_tuned["MAPE_%"],
+            "MAPE_gain": m_default["MAPE_%"] - m_tuned["MAPE_%"],
+            "R2_default": m_default["R2"],
+            "R2_tuned": m_tuned["R2"],
+        })
+    return pd.DataFrame(rows)
