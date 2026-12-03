@@ -1,6 +1,8 @@
 # Sales Tax Revenue Forecasting
 
-**Version:** 1.0 | **Date:** November 2026
+**Version:** 1.1 | **Date:** November 2026
+
+Forked from [daisyzhang2024/PF_research](https://github.com/daisyzhang2024/PF_research) as a continuation of the research being done under Professor Justin Marlowe at the Bike Shop at the Harris School of Public Policy.
 
 ## Description
 
