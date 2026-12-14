@@ -1,16 +1,21 @@
 # Sales Tax Revenue Forecasting
 
-**Version:** 1.1 | **Date:** November 2026
+**Version:** 1.1 | **Last Updated:** December 2026
 
 Forked from [daisyzhang2024/PF_research](https://github.com/daisyzhang2024/PF_research) as a continuation of the research being done under Professor Justin Marlowe at the Bike Shop at the Harris School of Public Policy.
 
 ## Description
 
-This repository holds sales tax revenue forecasting models for 4 US jurisdictions: 
+This repository holds sales tax revenue forecasting models for 9 US jurisdictions: 
 * Cook County, IL (`cook_county`)
 * Los Angeles County, CA (`la`)
 * New York City, NY (`nyc`)
 * King County, WA (`king_county`)
+* Austin, TX (`austin_tx`)
+* Dallas, TX (`dallas_tx`)
+* Fort Worth, TX (`fort_worth_tx`)
+* Houston, TX (`houston_tx`)
+* San Antonio, TX (`san_antonio_tx`)
 
 ## Setup & Installation
 
