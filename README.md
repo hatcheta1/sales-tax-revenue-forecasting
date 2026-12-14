@@ -39,10 +39,15 @@ Here are the codes for each jurisdiction:
 
 | Jurisdiction | Code |
 | :--- | :---: |
-| Cook County | `cook_county` |
-| Los Angeles County | `la` |
-| New York City | `nyc` |
-| King County | `king_county` |
+| Cook County, IL | `cook_county` |
+| Los Angeles County, CA | `la` |
+| New York City, NY | `nyc` |
+| King County, WA | `king_county` |
+| Austin, TX | `austin_tx` |
+| Dallas, TX | `dallas_tx` |
+| Fort Worth, TX | `fort_worth_tx` |
+| Houston, TX | `houston_tx` |
+| San Antonio, TX | `san_antonio_tx` |
 
 #### You can run the backtest for the relevant jurisdiction with:
 ```bash
@@ -54,4 +59,4 @@ This will run various backtests and print the results, identifying the best mode
 ```bash
 uv run python core_model/run_forecast.py <jurisdiction-code>
 ```
-This will run a forecast with the best model identified by the backtest.
+This will run a forecast with the best model identified by the backtest. It is currently only able to forecast the May 2026 sales tax revenue for Cook County, LA County, and NYC as this process is being updated.
