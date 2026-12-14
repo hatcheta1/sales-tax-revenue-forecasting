@@ -116,5 +116,70 @@ CONFIGS: Dict[str, JurisdictionConfig] = {
         macro_cols=["avg_gas_price", "unemployment_rate", "consumer_price_index"],
         best_combo=("yoy_logdiff", "Ridge"),
         rmse_threshold=None,
-    )
+    ),
+
+    # Austin, TX
+    # October 2025 sales tax data missing, so data is for 2013-2024
+    "austin_tx": JurisdictionConfig(
+        name="texas/austin",
+        prefix="austin",
+        data_file="complete_data.csv",
+        date_col="date",
+        target_col="sales_tax_allocation",
+        macro_cols=["unemployment_rate", "tx_consumer_price_index", "tx_gas_price"],
+        best_combo=("trend_dev", "GradientBoosting"),
+        rmse_threshold=None
+    ),
+
+    # Dallas, TX
+    # October 2025 sales tax data missing, so data is for 2013-2024
+    "dallas_tx": JurisdictionConfig(
+        name="texas/dallas",
+        prefix="dallas",
+        data_file="complete_data.csv",
+        date_col="date",
+        target_col="sales_tax_allocation",
+        macro_cols=["average_gas_price", "unemployment_rate", "tx_consumer_price_index"],
+        best_combo=("trend_dev", "Ridge"),
+        rmse_threshold=None
+    ),
+
+    # Fort Worth, TX
+    # October 2025 sales tax data missing, so data is for 2013-2024
+    "fort_worth_tx": JurisdictionConfig(
+        name="texas/fort_worth",
+        prefix="fort_worth",
+        data_file="complete_data.csv",
+        date_col="date",
+        target_col="sales_tax_allocation",
+        macro_cols=["average_gas_price", "unemployment_rate", "tx_consumer_price_index"],
+        best_combo=("trend_dev", "Ridge"),
+        rmse_threshold=None
+    ),
+
+    # Houston, TX
+    # October 2025 sales tax data missing, so data is for 2013-2024
+    "houston_tx": JurisdictionConfig(
+        name="texas/houston",
+        prefix="houston",
+        data_file="complete_data.csv",
+        date_col="date",
+        target_col="sales_tax_allocation",
+        macro_cols=["average_gas_price", "unemployment_rate", "tx_consumer_price_index"],
+        best_combo=("yoy_logdiff", "GradientBoosting"),
+        rmse_threshold=None
+    ),
+
+    # San Antonio, TX
+    # October 2025 sales tax data missing, so data is for 2013-2024
+        "san_antonio_tx": JurisdictionConfig(
+        name="texas/san_antonio",
+        prefix="san_antonio",
+        data_file="complete_data.csv",
+        date_col="date",
+        target_col="sales_tax_allocation",
+        macro_cols=["unemployment_rate", "tx_consumer_price_index", "tx_gas_price"],
+        best_combo=("trend_dev", "GradientBoosting"),
+        rmse_threshold=None
+    ),
 }
